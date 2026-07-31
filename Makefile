@@ -60,13 +60,12 @@ asm: svd_rotate.c svd_angles/svd_angles_final.c $(SPLIT_HDR)
 	@echo "Disassembly written to svd_rotate.s and svd_angles_final.s -- count the respective blocks."
 
 # Same as asm's svd_angles_final.c step, but with inlining disabled so compute_taylor_sine,
-# compute_taylor_cosine, and compute_pla_arctan each keep their own labeled block instead of
-# being folded into compute_rotation_factors. Not representative of the real build's cycle
-# count use only to inspect each function in isolation.
+# compute_taylor_cosine, and compute_pla_arctan each keep their own labeled block instead
+# of being folded into compute_rotation_factors.
 noinline: svd_angles/svd_angles_final.c $(SPLIT_HDR)
 	$(CC) $(CFLAGS) -fno-inline -fno-partial-inlining -c svd_angles/svd_angles_final.c -o svd_angles_final_noinline.o
 	objdump -d svd_angles_final_noinline.o > svd_angles_final_noinline.s
-	@echo "Disassembly written to svd_angles_final_noinline.s"
+	@echo "Disassembly written to svd_angles_final_noinline.s (not representative of the real build's cycle count, so use only to inspect each function in isolation)"
 
 # Frozen single-file golden reference, for diffing against the split build.
 ref: svdreference.c
