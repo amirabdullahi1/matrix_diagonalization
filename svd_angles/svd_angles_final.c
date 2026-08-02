@@ -18,10 +18,12 @@
 #define PI_OVER_2 3216
 #include "svd_common.h"
 
-static inline int16_t iabs16(int16_t x) { return (x < 0) ? -x : x; }
+static inline __attribute__((always_inline))
+int16_t iabs16(int16_t x) { return (x < 0) ? -x : x; }
 
 /* Q11 multiply: (a*b) with one 2^11 scale removed. int32 avoids overflow. */
-static inline int32_t qmul(int32_t a, int32_t b) { return (a * b) >> PLA_SF; }
+static inline __attribute__((always_inline))
+int32_t qmul(int32_t a, int32_t b) { return (a * b) >> PLA_SF; }
 
 /* ==== Arctan piecewise-linear (kept -- accurate), x = o/a in [-1, 1]. */
 static void compute_pla_arctan(int16_t o, int16_t a, int16_t *theta)
