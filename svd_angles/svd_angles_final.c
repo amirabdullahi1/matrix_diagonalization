@@ -19,47 +19,48 @@
 #include "svd_common.h"
 
 static inline __attribute__((always_inline))
-int16_t iabs16(int16_t x) { return (x < 0) ? -x : x; }
+int32_t iabs32(int32_t x) { return (x < 0) ? -x : x; }
 
 /* Q11 multiply: (a*b) with one 2^11 scale removed. int32 avoids overflow. */
 static inline __attribute__((always_inline))
 int32_t qmul(int32_t a, int32_t b) { return (a * b) >> PLA_SF; }
 
-/* ==== Arctan piecewise-linear (kept -- accurate), x = o/a in [-1, 1]. */
-static void compute_pla_arctan(int16_t o, int16_t a, int16_t *theta)
+/* ==== Arctan piecewise-linear, x = o/a in [-1, 1].
+ * The breakpoint tables use int16_t: ldrsh already loads+sign-extends
+ * in one instruction, so widening them would only cost memory. */
+static void compute_pla_arctan(int32_t o, int32_t a, int32_t *theta)
 {
     static const int16_t bp_x[9]     = {0,256,512,768,1024,1280,1536,1792,2048};
     static const int16_t bp_y[9]     = {0,254,501,734,949,1144,1317,1472,1608};
     static const int16_t bp_slope[8] = {2037,1976,1864,1718,1555,1391,1234,1090};
 
     if (a == 0) { *theta = PI_OVER_2; return; }
-    const int16_t x  = (int16_t)(((int32_t)o << PLA_SF) / a);
-    const int16_t ax = iabs16(x);
+    const int32_t x  = (o << PLA_SF) / a;
+    const int32_t ax = iabs32(x);
     int i = ax >> 8; if (i > 7) i = 7;
-    const int16_t r = bp_y[i] +
-        (int16_t)(((int32_t)bp_slope[i] * (ax - bp_x[i])) >> PLA_SF);
+    const int32_t r = bp_y[i] + ((bp_slope[i] * (ax - bp_x[i])) >> PLA_SF);
     *theta = (x < 0) ? -r : r;
 }
 
 /* ==== Taylor sine, theta_x in Q11, [-pi/2, pi/2]. */
-static void compute_taylor_sine(int16_t *sx, int16_t theta_x)
+static void compute_taylor_sine(int32_t *sx, int32_t theta_x)
 {
     const int32_t x  = theta_x;
     const int32_t x2 = qmul(x, x);
     const int32_t x3 = qmul(x2, x);
     const int32_t x5 = qmul(x3, x2);
     const int32_t x7 = qmul(x5, x2);
-    *sx = (int16_t)(x - ((x3 * 10923) >> 16) + ((x5 * 8738) >> 20) - ((x7 * 3329) >> 24));
+    *sx = x - ((x3 * 10923) >> 16) + ((x5 * 8738) >> 20) - ((x7 * 3329) >> 24);
 }
 
 /* ==== Taylor cosine, theta_x in Q11, [-pi/2, pi/2]. */
-static void compute_taylor_cosine(int16_t *cx, int16_t theta_x)
+static void compute_taylor_cosine(int32_t *cx, int32_t theta_x)
 {
     const int32_t x  = theta_x;
     const int32_t x2 = qmul(x, x);
     const int32_t x4 = qmul(x2, x2);
     const int32_t x6 = qmul(x4, x2);
-    *cx = (int16_t)((1 << PLA_SF) - (x2 >> 1) + ((x4 * 2731) >> 16) - ((x6 * 1456) >> 20));
+    *cx = (1 << PLA_SF) - (x2 >> 1) + ((x4 * 2731) >> 16) - ((x6 * 1456) >> 20);
 }
 
 /*
@@ -71,28 +72,33 @@ void compute_rotation_factors(int16_t a, int16_t b, int16_t c, int16_t d,
                               int16_t *cl, int16_t *sl,
                               int16_t *cr, int16_t *sr)
 {
-    int16_t theta_sum, theta_diff;
-    const int16_t num_sum  = c + b, den_sum  = d - a;
-    const int16_t num_diff = c - b, den_diff = d + a;
+    int32_t theta_sum, theta_diff;
+    const int32_t num_sum  = c + b, den_sum  = d - a;
+    const int32_t num_diff = c - b, den_diff = d + a;
 
-    if (iabs16(num_sum) > iabs16(den_sum)) {
+    if (iabs32(num_sum) > iabs32(den_sum)) {
         compute_pla_arctan(den_sum, num_sum, &theta_sum);
         theta_sum = PI_OVER_2 - theta_sum;
     } else {
         compute_pla_arctan(num_sum, den_sum, &theta_sum);
     }
-    if (iabs16(num_diff) > iabs16(den_diff)) {
+    if (iabs32(num_diff) > iabs32(den_diff)) {
         compute_pla_arctan(den_diff, num_diff, &theta_diff);
         theta_diff = PI_OVER_2 - theta_diff;
     } else {
         compute_pla_arctan(num_diff, den_diff, &theta_diff);
     }
 
-    const int16_t theta_l = (theta_sum - theta_diff) >> 1;
-    const int16_t theta_r = (theta_sum + theta_diff) >> 1;
+    const int32_t theta_l = (theta_sum - theta_diff) >> 1;
+    const int32_t theta_r = (theta_sum + theta_diff) >> 1;
 
-    compute_taylor_cosine(cl, theta_l);
-    compute_taylor_sine(sl, theta_l);
-    compute_taylor_cosine(cr, theta_r);
-    compute_taylor_sine(sr, theta_r);
+    int32_t cl32, sl32, cr32, sr32;
+    compute_taylor_cosine(&cl32, theta_l);
+    compute_taylor_sine(&sl32, theta_l);
+    compute_taylor_cosine(&cr32, theta_r);
+    compute_taylor_sine(&sr32, theta_r);
+    *cl = (int16_t)cl32;
+    *sl = (int16_t)sl32;
+    *cr = (int16_t)cr32;
+    *sr = (int16_t)sr32;
 }
