@@ -5,3 +5,5 @@ svd
 svd_reference 
 bench 
 bench_neon
+!svd_angles_final_noinline_commented.s
+!svd_angles_final_noinline_partially_commented.s
