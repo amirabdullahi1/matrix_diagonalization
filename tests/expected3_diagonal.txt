@@ -1,0 +1,52 @@
+Input matrix M =
+       500        0        0        0        0        0 
+         0     -400        0        0        0        0 
+         0        0      300        0        0        0 
+         0        0        0      200        0        0 
+         0        0        0        0     -100        0 
+         0        0        0        0        0       50 
+
+Converged in 1 sweep(s).
+
+Singular values (descending):
+  sigma[0] = 500
+  sigma[1] = 400
+  sigma[2] = 300
+  sigma[3] = 200
+  sigma[4] = 100
+  sigma[5] = 50
+
+U (Q11 = value x 2048) =
+      2048        0        0        0        0        0 
+         0    -2048        0        0        0        0 
+         0        0     2048        0        0        0 
+         0        0        0     2048        0        0 
+         0        0        0        0    -2048        0 
+         0        0        0        0        0     2048 
+
+V (Q11 = value x 2048) =
+      2048        0        0        0        0        0 
+         0     2048        0        0        0        0 
+         0        0     2048        0        0        0 
+         0        0        0     2048        0        0 
+         0        0        0        0     2048        0 
+         0        0        0        0        0     2048 
+
+Reconstructed U*Sigma*V^T (rounded) =
+       500        0        0        0        0        0 
+         0     -400        0        0        0        0 
+         0        0      300        0        0        0 
+         0        0        0      200        0        0 
+         0        0        0        0     -100        0 
+         0        0        0        0        0       50 
+
+Original M (should match the reconstruction) =
+       500        0        0        0        0        0 
+         0     -400        0        0        0        0 
+         0        0      300        0        0        0 
+         0        0        0      200        0        0 
+         0        0        0        0     -100        0 
+         0        0        0        0        0       50 
+
+Reconstruction error ||M - U*Sigma*V^T||_F = 0.00  (0.00% of ||M||)
+VALIDATION: PASS

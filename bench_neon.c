@@ -20,12 +20,14 @@
 #include <arm_neon.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 #define LEN         8          // N=6 padded to a full int16x8 vector
 #define TRIG_SHIFT  11         // Q11: 1.0 == 2048
 #define ITERS       5000000L
+static long g_iters = ITERS;   // overridable via argv for fast Callgrind runs
 
 /* ---- scalar fixed-point rotation (the baseline to beat) ---- */
 __attribute__((noinline))
@@ -73,14 +75,16 @@ static double ns_per_call(void (*fn)(int16_t *, int16_t *, int, int),
 {
     struct timespec t0, t1;
     clock_gettime(CLOCK_MONOTONIC, &t0);
-    for (long it = 0; it < ITERS; it++)
+    for (long it = 0; it < g_iters; it++)
         fn(rp, rq, cl, sl);
     clock_gettime(CLOCK_MONOTONIC, &t1);
-    return ((t1.tv_sec - t0.tv_sec) * 1e9 + (t1.tv_nsec - t0.tv_nsec)) / ITERS;
+    return ((t1.tv_sec - t0.tv_sec) * 1e9 + (t1.tv_nsec - t0.tv_nsec)) / g_iters;
 }
 
-int main(void)
+int main(int argc, char *argv[])
 {
+    if (argc > 1) g_iters = atol(argv[1]);   // fewer iters for Callgrind runs
+
     /* Q11 factors for a ~0.1 rad rotation (orthogonal -> values stay bounded). */
     const int cl = 2038, sl = 204;   // round(cos(0.1)*2048), round(sin(0.1)*2048)
 
